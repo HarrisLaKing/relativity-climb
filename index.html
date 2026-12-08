@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1F3A5F">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Relativity">
+<title>Relativity Climb: special and general relativity, step by step</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<!-- Relativity Climb. Free, no account. Progress lives only in this browser (localStorage). -->
+<style>
+:root{--bg:#FBF8F1;--card:#fff;--ink:#1C2430;--muted:#4A5563;--navy:#1F3A5F;--line:#D9D3C4;
+  --ok:#1E6B3A;--okbg:#E6F3EA;--no:#9B2C2C;--nobg:#FBEAEA;--tint:#EEF2F7}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+main{max-width:640px;margin:0 auto;padding:16px 16px 48px}
+h1{font-size:1.6rem;line-height:1.2;margin:8px 0 4px;color:var(--navy)}
+h2{font-size:1.3rem;line-height:1.25;margin:4px 0 8px;color:var(--navy)}
+h3{font-size:1rem;margin:18px 0 6px}
+p{margin:8px 0}
+.sub{color:var(--muted);margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
+button{font:inherit;cursor:pointer;touch-action:manipulation}
+.btn{display:block;width:100%;min-height:52px;border-radius:12px;border:2px solid var(--navy);background:var(--navy);color:#fff;
+  font-weight:600;padding:12px 16px;margin:10px 0;text-align:center}
+.btn.ghost{background:#fff;color:var(--navy)}
+.btn:disabled{opacity:.45;cursor:default}
+.link{background:none;border:0;color:var(--navy);text-decoration:underline;padding:10px 0;min-height:44px;font-size:16px}
+.rung{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;text-align:left;background:#fff;border:1px solid var(--line);
+  border-radius:12px;padding:10px 14px;margin:8px 0;color:var(--ink)}
+.rung .n{flex:0 0 36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;
+  background:var(--tint);color:var(--navy)}
+.rung.done .n{background:var(--navy);color:#fff}
+.rung.locked{opacity:.55}
+.rung .t{flex:1;font-weight:600;line-height:1.3}
+.rung .s{display:block;font-weight:400;color:var(--muted);font-size:16px}
+.bar{height:10px;background:var(--tint);border-radius:6px;overflow:hidden;margin:6px 0 2px}
+.bar i{display:block;height:100%;background:var(--navy)}
+.eq{background:var(--tint);border-radius:10px;padding:10px 12px;margin:10px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:16px}
+.eq div{margin:3px 0}
+.tabs{display:flex;gap:6px;margin:14px 0 4px}
+.tabs button{flex:1;min-height:48px;border-radius:10px;border:2px solid var(--line);background:#fff;color:var(--ink);font-weight:600;font-size:16px}
+.tabs button.on{border-color:var(--navy);background:var(--navy);color:#fff}
+.tabs button:disabled{opacity:.45}
+.q{font-weight:600;font-size:1rem}
+.choice{display:block;width:100%;text-align:left;min-height:52px;border-radius:12px;border:2px solid var(--line);background:#fff;
+  color:var(--ink);padding:12px 14px;margin:8px 0}
+.choice.ok{border-color:var(--ok);background:var(--okbg)}
+.choice.no{border-color:var(--no);background:var(--nobg)}
+.fb{border-radius:10px;padding:12px;margin:10px 0}
+.fb.ok{background:var(--okbg);border-left:5px solid var(--ok)}
+.fb.no{background:var(--nobg);border-left:5px solid var(--no)}
+.fb b{display:block;margin-bottom:2px}
+.count{color:var(--muted);font-size:16px;margin:6px 0}
+input[type=text]{font:inherit;font-size:1rem;width:100%;min-height:52px;border:2px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff;color:var(--ink)}
+.row{display:flex;gap:8px;align-items:center}
+.row .unit{flex:0 0 auto;font-weight:600;color:var(--muted);min-width:2.5em}
+textarea{font:inherit;width:100%;min-height:180px;border:2px solid var(--line);border-radius:12px;padding:12px;background:#fff;color:var(--ink)}
+ol.steps{padding-left:1.3em;margin:6px 0}
+ol.steps li{margin:4px 0}
+label.chk{display:flex;gap:10px;align-items:flex-start;min-height:44px;padding:6px 0}
+label.chk input{width:24px;height:24px;flex:0 0 24px;margin-top:2px}
+.top{display:flex;justify-content:space-between;align-items:center}
+.small{font-size:16px;color:var(--muted)}
+table.f{width:100%;border-collapse:collapse}
+table.f td{border-top:1px solid var(--line);padding:8px 4px;vertical-align:top}
+table.f td:first-child{font-weight:600;width:38%}
+table.f td:last-child{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:16px}
+.big{font-size:2.2rem;font-weight:700;color:var(--navy);margin:4px 0}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script src="content.js"></script>
+<script>
+(function(){
+var KEY = "relativityClimb.v1";
+var S = load();
+function blank(){ return {v:1, r:{}, open:{}}; }
+function load(){ try { var x = JSON.parse(localStorage.getItem(KEY)); if (x && x.v === 1) return x; } catch(e){} return blank(); }
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e){} }
+function R(id){ var g = RUNGS.filter(function(x){return x.id===id;})[0];
+  if (!S.r[id]) S.r[id] = {tap:[], first:[], work:[], text:"", checks:[], done:false};
+  var s = S.r[id];
+  while (s.tap.length < g.taps.length) { s.tap.push(false); s.first.push(null); }
+  while (s.work.length < g.work.length) s.work.push(0); // 0 not yet, 1 right, 2 shown
+  return s; }
+function tapsDone(g){ return R(g.id).tap.every(Boolean); }
+function workDone(g){ return R(g.id).work.every(function(x){return x>0;}); }
+function rungDone(g){ return !!(S.r[g.id] && S.r[g.id].done); }
+function unlocked(i){ return i===0 || rungDone(RUNGS[i-1]) || S.open[RUNGS[i].id]; }
+function esc(t){ return String(t).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
+var app = document.getElementById("app");
+function show(html){ app.innerHTML = html; window.scrollTo(0,0); }
+function on(sel, fn){ Array.prototype.forEach.call(app.querySelectorAll(sel), function(el){ el.addEventListener("click", fn); }); }
+
+// ---------- answer parsing: 9.48e15, 9.48x10^15, 9.48 × 10^15, 5/3, 1,200 ----------
+function parseNum(raw){
+  var t = String(raw).trim().replace(/[\s,]/g,"").replace(/[−–]/g,"-").replace(/\^\+?/g,"^");
+  t = t.replace(/⁻/g,"-").replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g,function(c){return "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(c);});
+  var m = t.match(/^([-+]?\d*\.?\d+)\/(\d*\.?\d+)$/);
+  if (m) return parseFloat(m[1]) / parseFloat(m[2]);
+  m = t.match(/^([-+]?\d*\.?\d+)(?:(?:[x×X*]10\^?|[eE])([-+]?\d+))?$/);
+  if (!m) return NaN;
+  return parseFloat(m[1]) * Math.pow(10, m[2] ? parseInt(m[2],10) : 0);
+}
+function close(x, w){ return isFinite(x) && Math.abs(x - w.ans) <= w.tol * Math.abs(w.ans) + 1e-12; }
+window.__rc = {parseNum: parseNum, close: close};
+
+// ---------- home ----------
+function home(){
+  var done = RUNGS.filter(rungDone).length;
+  var next = -1; for (var i=0;i<RUNGS.length;i++){ if (!rungDone(RUNGS[i])) { next = i; break; } }
+  var h = '<h1>Relativity Climb</h1><p class="sub">Special and general relativity, one step at a time. Each rung: tap questions, then worked problems, then explain it in your own words.</p>';
+  h += '<div class="card"><div class="top"><b>'+done+' of '+RUNGS.length+' rungs done</b></div><div class="bar"><i style="width:'+Math.round(100*done/RUNGS.length)+'%"></i></div>';
+  if (next >= 0) h += '<button class="btn" data-go="'+next+'">'+(done||anyStarted()?'Keep going: ':'Start: ')+esc(RUNGS[next].title)+'</button>';
+  else h += '<p><b>All rungs done.</b> Take the Friday review to check yourself.</p>';
+  h += '</div><h3>The ladder</h3>';
+  RUNGS.forEach(function(g,i){
+    var st = rungDone(g) ? "done" : (unlocked(i) ? "" : "locked");
+    var sub = rungDone(g) ? "Done ✓" : (unlocked(i) ? stageLabel(g) : "Opens after rung "+i);
+    h += '<button class="rung '+st+'" data-go="'+i+'"><span class="n">'+(i+1)+'</span><span class="t">'+esc(g.title)+'<span class="s">'+sub+'</span></span></button>';
+  });
+  h += '<button class="btn ghost" id="rev">Friday review: 12 mixed questions</button>';
+  h += '<button class="btn ghost" id="fs">Formula sheet</button>';
+  h += '<p class="small">Progress is saved on this phone only. Nothing is sent anywhere. To use it like an app: Chrome menu ⋮ → Add to Home screen.</p>';
+  h += '<button class="link" id="erase">Erase all progress</button>';
+  show(h);
+  on("[data-go]", function(){ var i = +this.getAttribute("data-go");
+    if (!unlocked(i)) { lockedNote(i); return; } rung(i); });
+  on("#rev", review); on("#fs", formulas);
+  on("#erase", function(){ if (this.getAttribute("data-sure")) { S = blank(); save(); home(); }
+    else { this.setAttribute("data-sure","1"); this.textContent = "Tap again to erase everything"; } });
+}
+function anyStarted(){ return Object.keys(S.r).length > 0; }
+function stageLabel(g){ if (!S.r[g.id]) return "Not started";
+  if (!tapsDone(g)) return "Step 1: Tap"; if (!workDone(g)) return "Step 2: Work it"; return "Step 3: Explain it"; }
+function lockedNote(i){
+  show('<h2>'+esc(RUNGS[i].title)+'</h2><div class="card"><p>This rung builds on <b>'+esc(RUNGS[i-1].title)+'</b>. Finishing that one first makes this one easier.</p>'+
+    '<button class="btn" id="prev">Go to rung '+i+'</button><button class="btn ghost" id="anyway">Open it anyway</button><button class="link" id="back">← Back to the ladder</button></div>');
+  on("#prev", function(){ rung(i-1); }); on("#back", home);
+  on("#anyway", function(){ S.open[RUNGS[i].id] = true; save(); rung(i); });
+}
+
+// ---------- rung ----------
+function rung(i, stage){
+  var g = RUNGS[i], s = R(g.id); save();
+  if (!stage) stage = !tapsDone(g) ? "tap" : (!workDone(g) ? "work" : "explain");
+  var h = '<button class="link" id="back">← The ladder</button>';
+  h += '<p class="small">Rung '+(i+1)+' of '+RUNGS.length+'</p><h2>'+esc(g.title)+'</h2>';
+  h += '<div class="card"><p>'+esc(g.idea)+'</p><div class="eq">'+g.eq.map(function(e){return '<div>'+esc(e)+'</div>';}).join("")+'</div></div>';
+  h += '<div class="tabs"><button data-st="tap" class="'+(stage==="tap"?"on":"")+'">1 Tap'+(tapsDone(g)?" ✓":"")+'</button>'+
+       '<button data-st="work" class="'+(stage==="work"?"on":"")+'"'+(tapsDone(g)||workDone(g)?"":" disabled")+'>2 Work it'+(workDone(g)?" ✓":"")+'</button>'+
+       '<button data-st="explain" class="'+(stage==="explain"?"on":"")+'"'+(workDone(g)?"":" disabled")+'>3 Explain'+(s.done?" ✓":"")+'</button></div>';
+  h += '<div id="stage"></div>';
+  show(h);
+  on("#back", home);
+  on("[data-st]", function(){ if (!this.disabled) rung(i, this.getAttribute("data-st")); });
+  if (stage === "tap") tapStage(i); else if (stage === "work") workStage(i); else explainStage(i);
+}
+function stageEl(){ return document.getElementById("stage"); }
+
+function tapStage(i, qi){
+  var g = RUNGS[i], s = R(g.id);
+  if (qi === undefined) { qi = s.tap.indexOf(false); if (qi < 0) qi = 0; }
+  var t = g.taps[qi], tried = {};
+  var el = stageEl();
+  function draw(fbIdx){
+    var h = '<div class="card"><p class="count">Question '+(qi+1)+' of '+g.taps.length+'</p><p class="q">'+esc(t.q)+'</p>';
+    t.c.forEach(function(c,ci){ var cls = tried[ci] ? (ci===t.a?"ok":"no") : "";
+      h += '<button class="choice '+cls+'" data-c="'+ci+'"'+(tried[t.a]?" disabled":"")+'>'+esc(c)+'</button>'; });
+    if (fbIdx !== undefined) {
+      var good = fbIdx === t.a;
+      h += '<div class="fb '+(good?"ok":"no")+'" role="status"><b>'+(good?"✓ Correct":"✗ Not quite. Try another")+'</b>'+esc(t.f[fbIdx])+'</div>';
+    }
+    if (tried[t.a]) {
+      if (qi < g.taps.length-1) h += '<button class="btn" id="nx">Next question</button>';
+      else h += '<button class="btn" id="nx">On to Step 2: Work it</button>';
+    }
+    h += '</div>'; el.innerHTML = h;
+    Array.prototype.forEach.call(el.querySelectorAll("[data-c]"), function(b){ b.addEventListener("click", function(){
+      var ci = +this.getAttribute("data-c"); if (tried[t.a]) return; tried[ci] = true;
+      if (s.first[qi] === null) s.first[qi] = (ci === t.a);
+      if (ci === t.a) s.tap[qi] = true; save(); draw(ci); }); });
+    var nx = el.querySelector("#nx"); if (nx) nx.addEventListener("click", function(){
+      var nq = -1; for (var k=qi+1;k<g.taps.length;k++){ if (!s.tap[k]) { nq = k; break; } }
+      if (nq < 0 && qi < g.taps.length-1) nq = qi+1;
+      if (nq >= 0) { tapStage(i, nq); window.scrollTo(0, stageEl().offsetTop-60); }
+      else if (tapsDone(g)) rung(i, "work"); else tapStage(i, s.tap.indexOf(false)); });
+  }
+  draw();
+}
+
+function workStage(i, wi){
+  var g = RUNGS[i], s = R(g.id);
+  if (wi === undefined) { wi = s.work.indexOf(0); if (wi < 0) wi = 0; }
+  var w = g.work[wi], misses = 0, el = stageEl();
+  function steps(){ return '<ol class="steps">'+w.steps.map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ol>'; }
+  function draw(msg){
+    var finished = s.work[wi] > 0;
+    var h = '<div class="card"><p class="count">Problem '+(wi+1)+' of '+g.work.length+'</p><p class="q">'+esc(w.q)+'</p>';
+    if (!finished) {
+      h += '<div class="row"><input type="text" id="ans" inputmode="decimal" autocomplete="off" placeholder="Your answer">'+(w.unit?'<span class="unit">'+esc(w.unit)+'</span>':'')+'</div>';
+      h += '<button class="btn" id="chk">Check</button>';
+      h += '<button class="link" id="hint">Hint</button><div id="hintbox"></div>';
+      if (msg) h += msg;
+      if (misses >= 2) h += '<button class="btn ghost" id="showme">Show me how</button>';
+    } else {
+      h += msg || '';
+      h += '<div class="fb ok"><b>Answer: '+fmt(w.ans)+(w.unit?' '+esc(w.unit):'')+'</b>'+steps()+'</div>';
+      h += '<button class="btn" id="nx">'+(wi < g.work.length-1 ? "Next problem" : "On to Step 3: Explain it")+'</button>';
+    }
+    h += '</div>'; el.innerHTML = h;
+    var inp = el.querySelector("#ans");
+    function check(){ var x = parseNum(inp.value);
+      if (!isFinite(x)) { draw('<div class="fb no"><b>Type a number.</b>Examples: 12.5 · 0.976 · 9e13 · 2.7x10^-12</div>'); return; }
+      if (close(x, w)) { s.work[wi] = 1; save(); draw('<div class="fb ok"><b>✓ Correct!</b>Here’s the full working, to check your method:</div>'); }
+      else { misses++; draw('<div class="fb no"><b>✗ Not yet.</b>'+(misses>=2?'Check the hint, or tap “Show me how”.':'Check your setup and units, then try again.')+'</div>'); } }
+    if (inp) { inp.addEventListener("keydown", function(e){ if (e.key==="Enter") check(); }); }
+    var b;
+    if ((b = el.querySelector("#chk"))) b.addEventListener("click", check);
+    if ((b = el.querySelector("#hint"))) b.addEventListener("click", function(){ el.querySelector("#hintbox").innerHTML = '<div class="eq">'+esc(w.hint)+'</div>'; });
+    if ((b = el.querySelector("#showme"))) b.addEventListener("click", function(){ s.work[wi] = 2; save(); draw('<div class="fb no"><b>Here’s how.</b>Read it through, then try the next one yourself.</div>'); });
+    if ((b = el.querySelector("#nx"))) b.addEventListener("click", function(){
+      var nw = -1; for (var k=wi+1;k<g.work.length;k++){ if (!s.work[k]) { nw = k; break; } }
+      if (nw < 0 && wi < g.work.length-1) nw = wi+1;
+      if (nw >= 0) { workStage(i, nw); window.scrollTo(0, stageEl().offsetTop-60); }
+      else if (workDone(g)) rung(i, "explain"); else workStage(i, s.work.indexOf(0)); });
+  }
+  draw();
+}
+function fmt(x){ if (x !== 0 && (Math.abs(x) >= 1e5 || Math.abs(x) < 1e-3)) { var e = Math.floor(Math.log10(Math.abs(x))); var m = x/Math.pow(10,e);
+    return (+m.toPrecision(3))+' × 10'+String(e).replace(/-/,"⁻").replace(/\d/g,function(d){return "⁰¹²³⁴⁵⁶⁷⁸⁹"[d];}); }
+  return String(+x.toPrecision(4)); }
+
+function explainStage(i){
+  var g = RUNGS[i], s = R(g.id), e = g.explain, el = stageEl();
+  function words(){ return (s.text.trim().match(/\S+/g)||[]).length; }
+  function draw(reveal){
+    var h = '<div class="card"><p class="q">'+esc(e.p)+'</p><p class="small">Write it like you’re explaining it to a friend. Saying it in your own words is what makes it stick. Then compare.</p>';
+    h += '<textarea id="tx" placeholder="Type your explanation…">'+esc(s.text)+'</textarea>';
+    h += '<p class="count" id="wc">'+words()+' words</p>';
+    if (!reveal) h += '<button class="btn" id="cmp"'+(words()<15?" disabled":"")+'>Compare with a model answer</button><p class="small" id="need">'+(words()<15?"Write at least 15 words first.":"")+'</p>';
+    else {
+      h += '<h3>A model answer</h3><div class="fb ok">'+esc(e.model)+'</div>';
+      h += '<h3>Did your answer…</h3>';
+      e.check.forEach(function(c,ci){ h += '<label class="chk"><input type="checkbox" data-k="'+ci+'"'+(s.checks[ci]?" checked":"")+'><span>'+esc(c)+'</span></label>'; });
+      h += '<p class="small">Missing one? Add it to your answer above. It saves as you type.</p>';
+      h += '<button class="btn" id="fin">'+(s.done?"Done ✓ Back to the ladder":"I’ve got it. Finish this rung")+'</button>';
+    }
+    h += '</div>'; el.innerHTML = h;
+    var tx = el.querySelector("#tx");
+    tx.addEventListener("input", function(){ s.text = tx.value; save(); el.querySelector("#wc").textContent = words()+" words";
+      var c = el.querySelector("#cmp"); if (c) { c.disabled = words() < 15; el.querySelector("#need").textContent = words()<15?"Write at least 15 words first.":""; } });
+    var b;
+    if ((b = el.querySelector("#cmp"))) b.addEventListener("click", function(){ draw(true); });
+    Array.prototype.forEach.call(el.querySelectorAll("[data-k]"), function(x){ x.addEventListener("change", function(){ s.checks[+x.getAttribute("data-k")] = x.checked; save(); }); });
+    if ((b = el.querySelector("#fin"))) b.addEventListener("click", function(){ s.done = true; save();
+      if (i < RUNGS.length-1 && !s.wasDone) { s.wasDone = true; save(); doneScreen(i); } else home(); });
+  }
+  draw(s.done || s.checks.length > 0);
+}
+function doneScreen(i){
+  show('<div class="card"><p class="big">✓ Rung '+(i+1)+' done</p><p><b>'+esc(RUNGS[i].title)+'</b> is in the bag.</p>'+
+    '<p>Next up: <b>'+esc(RUNGS[i+1].title)+'</b></p><button class="btn" id="nx">Next rung</button><button class="btn ghost" id="home">Back to the ladder</button></div>');
+  on("#nx", function(){ rung(i+1); }); on("#home", home);
+}
+
+// ---------- formula sheet ----------
+function formulas(){
+  var h = '<button class="link" id="back">← The ladder</button><h2>Formula sheet</h2><div class="card"><table class="f">';
+  FORMULAS.forEach(function(f){ h += '<tr><td>'+esc(f[0])+'</td><td>'+esc(f[1])+'</td></tr>'; });
+  h += '</table></div><p class="small">Moving clocks run slow. Moving rulers shrink. Light is c for everyone.</p>';
+  show(h); on("#back", home);
+}
+
+// ---------- Friday review ----------
+function review(){
+  var pool = [];
+  RUNGS.forEach(function(g){ g.taps.forEach(function(t){ pool.push({g:g, t:t}); }); });
+  for (var k=pool.length-1;k>0;k--){ var j = Math.floor(Math.random()*(k+1)); var x = pool[k]; pool[k] = pool[j]; pool[j] = x; }
+  var set = pool.slice(0, 12), n = 0, score = 0;
+  function draw(picked){
+    var it = set[n], t = it.t;
+    var h = '<button class="link" id="back">← The ladder</button><h2>Friday review</h2><p class="count">Question '+(n+1)+' of '+set.length+' · from “'+esc(it.g.title)+'”</p>';
+    h += '<div class="card"><p class="q">'+esc(t.q)+'</p>';
+    t.c.forEach(function(c,ci){ var cls = picked===undefined ? "" : (ci===t.a ? "ok" : (ci===picked ? "no" : ""));
+      h += '<button class="choice '+cls+'" data-c="'+ci+'"'+(picked!==undefined?" disabled":"")+'>'+esc(c)+'</button>'; });
+    if (picked !== undefined) {
+      h += '<div class="fb '+(picked===t.a?"ok":"no")+'"><b>'+(picked===t.a?"✓ Correct":"✗ The answer is: "+esc(t.c[t.a]))+'</b>'+esc(t.f[t.a])+'</div>';
+      h += '<button class="btn" id="nx">'+(n < set.length-1 ? "Next" : "See my score")+'</button>';
+    }
+    h += '</div>'; show(h); on("#back", home);
+    on("[data-c]", function(){ var ci = +this.getAttribute("data-c"); if (ci === t.a) score++; draw(ci); });
+    on("#nx", function(){ n++; if (n < set.length) draw(); else end(); });
+  }
+  function end(){
+    show('<h2>Friday review</h2><div class="card"><p class="big">'+score+' / '+set.length+'</p><p>'+
+      (score >= 10 ? "Strong. You're ready." : score >= 7 ? "Close. Redo the rungs where you missed one." : "Go back up the ladder and take the rungs you missed again.")+
+      '</p><button class="btn" id="again">New review</button><button class="btn ghost" id="home">Back to the ladder</button></div>');
+    on("#again", review); on("#home", home);
+  }
+  draw();
+}
+
+home();
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(function(){});
+})();
+</script>
+</body>
+</html>

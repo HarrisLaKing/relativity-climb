@@ -1,7 +1,7 @@
 // Keeps Relativity Climb working offline after the first visit. Network first, so an update
 // shows up the next time the phone is online; the saved copy is used when it is not.
 // Bump CACHE on every change to index.html or content.js.
-const CACHE = 'relativity-climb-v1';
+const CACHE = 'relativity-climb-v2';
 const FILES = ['./', './index.html', './content.js', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener('activate', e => {

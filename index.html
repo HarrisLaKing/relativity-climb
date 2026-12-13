@@ -72,6 +72,21 @@ table.f{width:100%;border-collapse:collapse}
 table.f td{border-top:1px solid var(--line);padding:8px 4px;vertical-align:top}
 table.f td:first-child{font-weight:600;width:38%}
 table.f td:last-child{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:16px}
+/* red ring = not finished, green ring = finished */
+.rung .n{border:3px solid var(--no)}
+.rung.done .n{border-color:var(--ok);background:var(--ok)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 2px}
+.chip{width:44px;height:44px;border-radius:50%;background:#fff;color:var(--ink);font-weight:700;font-size:16px;border:3px solid var(--no)}
+.chip.g{border-color:var(--ok);background:var(--okbg)}
+.chip.cur{box-shadow:0 0 0 3px var(--navy)}
+.tabs button.r{border-color:var(--no)}
+.tabs button.g{border-color:var(--ok)}
+.tabs button.on{box-shadow:inset 0 0 0 2px #fff}
+.keys{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+.keys button{flex:1 0 13%;min-height:48px;border-radius:10px;border:2px solid var(--line);background:var(--tint);color:var(--navy);font-weight:700;font-size:17px;padding:0 4px}
+.keys button.wide{flex-basis:22%}
+.reads{min-height:1.5em;font-size:16px;color:var(--muted);margin:6px 0 0}
+.skip{display:block;width:100%;text-align:center}
 .big{font-size:2.2rem;font-weight:700;color:var(--navy);margin:4px 0}
 </style>
 </head>
@@ -93,22 +108,45 @@ function R(id){ var g = RUNGS.filter(function(x){return x.id===id;})[0];
   return s; }
 function tapsDone(g){ return R(g.id).tap.every(Boolean); }
 function workDone(g){ return R(g.id).work.every(function(x){return x>0;}); }
-function rungDone(g){ return !!(S.r[g.id] && S.r[g.id].done); }
-function unlocked(i){ return i===0 || rungDone(RUNGS[i-1]) || S.open[RUNGS[i].id]; }
+// A rung is green only when every tap, every problem and the explanation are finished.
+// Skipping leaves a part red, so the ladder shows what is still owed.
+function rungDone(g){ return !!(S.r[g.id] && S.r[g.id].done && tapsDone(g) && workDone(g)); }
+function unlocked(i){ return true; } // every rung can be picked; the red/green rings show what's finished
+// Numbered chips: red ring = not finished yet, green ring = finished. Tap one to jump to it.
+function chips(list, cur, attr){
+  return '<div class="chips">'+list.map(function(ok,k){
+    return '<button class="chip '+(ok?"g":"r")+(k===cur?" cur":"")+'" '+attr+'="'+k+'" aria-label="'+(k+1)+(ok?" finished":" not finished")+'">'+(k+1)+'</button>'; }).join("")+'</div>'; }
 function esc(t){ return String(t).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];}); }
 var app = document.getElementById("app");
 function show(html){ app.innerHTML = html; window.scrollTo(0,0); }
 function on(sel, fn){ Array.prototype.forEach.call(app.querySelectorAll(sel), function(el){ el.addEventListener("click", fn); }); }
 
-// ---------- answer parsing: 9.48e15, 9.48x10^15, 9.48 × 10^15, 5/3, 1,200 ----------
+// ---------- answer parsing ----------
+// A number OR a formula: 9.48e15 · 9.48x10^15 · 9.48 × 10¹⁵ · 5/3 · 1,200 ·
+// (3x10^8)×(3.16x10^7) · 1.5e11/3e8 · 1/sqrt(1-0.8^2). Safe: a tiny calculator, no eval().
 function parseNum(raw){
-  var t = String(raw).trim().replace(/[\s,]/g,"").replace(/[−–]/g,"-").replace(/\^\+?/g,"^");
-  t = t.replace(/⁻/g,"-").replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g,function(c){return "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(c);});
-  var m = t.match(/^([-+]?\d*\.?\d+)\/(\d*\.?\d+)$/);
-  if (m) return parseFloat(m[1]) / parseFloat(m[2]);
-  m = t.match(/^([-+]?\d*\.?\d+)(?:(?:[x×X*]10\^?|[eE])([-+]?\d+))?$/);
-  if (!m) return NaN;
-  return parseFloat(m[1]) * Math.pow(10, m[2] ? parseInt(m[2],10) : 0);
+  var t = String(raw).trim().replace(/[\s,]/g,"").replace(/[−–—]/g,"-").replace(/[x×X·∙*]/g,"*").replace(/÷/g,"/");
+  t = t.replace(/√/g,"sqrt").replace(/[⁻⁺]?[⁰¹²³⁴⁵⁶⁷⁸⁹]+/g,function(s){
+    return "^(" + s.replace(/⁻/g,"-").replace(/⁺/g,"").replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g,function(c){return "⁰¹²³⁴⁵⁶⁷⁸⁹".indexOf(c);}) + ")"; });
+  var toks = t.match(/sqrt|\d*\.?\d+(?:[eE][-+]?\d+)?|[-+*/^()]|./g) || [], p = 0, bad = false;
+  function peek(){ return toks[p]; }
+  function num(s){ return s !== undefined && /^\d*\.?\d+/.test(s); }
+  function expr(){ var v = term(); while (peek()==="+"||peek()==="-"){ var o = toks[p++], r = term(); v = o==="+" ? v+r : v-r; } return v; }
+  function term(){ var v = unary();
+    for(;;){ var o = peek();
+      if (o==="*"||o==="/"){ p++; var r = unary(); v = o==="*" ? v*r : v/r; }
+      else if (o==="("||o==="sqrt"||num(o)) v = v*unary();   // (3e8)(2) means times
+      else return v; } }
+  function unary(){ if (peek()==="-"){ p++; return -unary(); } if (peek()==="+"){ p++; return unary(); } return power(); }
+  function power(){ var b = atom(); if (peek()==="^"){ p++; return Math.pow(b, unary()); } return b; }
+  function atom(){ var s = toks[p++];
+    if (num(s)) return parseFloat(s);
+    if (s==="sqrt"){ return Math.sqrt(atom()); }
+    if (s==="("){ var v = expr(); if (toks[p++]!==")") bad = true; return v; }
+    bad = true; return NaN; }
+  if (!toks.length) return NaN;
+  var v = expr();
+  return (bad || p !== toks.length) ? NaN : v;
 }
 function close(x, w){ return isFinite(x) && Math.abs(x - w.ans) <= w.tol * Math.abs(w.ans) + 1e-12; }
 window.__rc = {parseNum: parseNum, close: close};
@@ -124,7 +162,7 @@ function home(){
   h += '</div><h3>The ladder</h3>';
   RUNGS.forEach(function(g,i){
     var st = rungDone(g) ? "done" : (unlocked(i) ? "" : "locked");
-    var sub = rungDone(g) ? "Done ✓" : (unlocked(i) ? stageLabel(g) : "Opens after rung "+i);
+    var sub = rungDone(g) ? "Done ✓" : stageLabel(g);
     h += '<button class="rung '+st+'" data-go="'+i+'"><span class="n">'+(i+1)+'</span><span class="t">'+esc(g.title)+'<span class="s">'+sub+'</span></span></button>';
   });
   h += '<button class="btn ghost" id="rev">Friday review: 12 mixed questions</button>';
@@ -140,7 +178,9 @@ function home(){
 }
 function anyStarted(){ return Object.keys(S.r).length > 0; }
 function stageLabel(g){ if (!S.r[g.id]) return "Not started";
-  if (!tapsDone(g)) return "Step 1: Tap"; if (!workDone(g)) return "Step 2: Work it"; return "Step 3: Explain it"; }
+  var left = [];
+  if (!tapsDone(g)) left.push("Tap"); if (!workDone(g)) left.push("Work it"); if (!S.r[g.id].done) left.push("Explain");
+  return "Still to finish: " + left.join(", "); }
 function lockedNote(i){
   show('<h2>'+esc(RUNGS[i].title)+'</h2><div class="card"><p>This rung builds on <b>'+esc(RUNGS[i-1].title)+'</b>. Finishing that one first makes this one easier.</p>'+
     '<button class="btn" id="prev">Go to rung '+i+'</button><button class="btn ghost" id="anyway">Open it anyway</button><button class="link" id="back">← Back to the ladder</button></div>');
@@ -155,16 +195,21 @@ function rung(i, stage){
   var h = '<button class="link" id="back">← The ladder</button>';
   h += '<p class="small">Rung '+(i+1)+' of '+RUNGS.length+'</p><h2>'+esc(g.title)+'</h2>';
   h += '<div class="card"><p>'+esc(g.idea)+'</p><div class="eq">'+g.eq.map(function(e){return '<div>'+esc(e)+'</div>';}).join("")+'</div></div>';
-  h += '<div class="tabs"><button data-st="tap" class="'+(stage==="tap"?"on":"")+'">1 Tap'+(tapsDone(g)?" ✓":"")+'</button>'+
-       '<button data-st="work" class="'+(stage==="work"?"on":"")+'"'+(tapsDone(g)||workDone(g)?"":" disabled")+'>2 Work it'+(workDone(g)?" ✓":"")+'</button>'+
-       '<button data-st="explain" class="'+(stage==="explain"?"on":"")+'"'+(workDone(g)?"":" disabled")+'>3 Explain'+(s.done?" ✓":"")+'</button></div>';
+  function tab(key, label, ok){ return '<button data-st="'+key+'" class="'+(ok?"g":"r")+(stage===key?" on":"")+'">'+label+(ok?" ✓":"")+'</button>'; }
+  h += '<div class="tabs">'+tab("tap","1 Tap",tapsDone(g))+tab("work","2 Work it",workDone(g))+tab("explain","3 Explain",!!s.done)+'</div>';
   h += '<div id="stage"></div>';
+  if (i < RUNGS.length-1) h += '<button class="btn ghost" id="skiprung">Skip to rung '+(i+2)+': '+esc(RUNGS[i+1].title)+' →</button>';
   show(h);
   on("#back", home);
-  on("[data-st]", function(){ if (!this.disabled) rung(i, this.getAttribute("data-st")); });
+  on("#skiprung", function(){ rung(i+1); });
+  on("[data-st]", function(){ rung(i, this.getAttribute("data-st")); });
   if (stage === "tap") tapStage(i); else if (stage === "work") workStage(i); else explainStage(i);
 }
 function stageEl(){ return document.getElementById("stage"); }
+// Keep the Tap / Work it / Explain tabs' red-green rings current as questions are finished.
+function tabsNow(g){ var s = R(g.id), st = {tap:tapsDone(g), work:workDone(g), explain:!!s.done};
+  Array.prototype.forEach.call(app.querySelectorAll("[data-st]"), function(b){ var ok = st[b.getAttribute("data-st")];
+    b.classList.toggle("g", ok); b.classList.toggle("r", !ok); b.textContent = b.textContent.replace(/ ✓$/,"") + (ok?" ✓":""); }); }
 
 function tapStage(i, qi){
   var g = RUNGS[i], s = R(g.id);
@@ -172,7 +217,8 @@ function tapStage(i, qi){
   var t = g.taps[qi], tried = {};
   var el = stageEl();
   function draw(fbIdx){
-    var h = '<div class="card"><p class="count">Question '+(qi+1)+' of '+g.taps.length+'</p><p class="q">'+esc(t.q)+'</p>';
+    tabsNow(g); var h = chips(s.tap, qi, "data-tq");
+    h += '<div class="card"><p class="count">Question '+(qi+1)+' of '+g.taps.length+'</p><p class="q">'+esc(t.q)+'</p>';
     t.c.forEach(function(c,ci){ var cls = tried[ci] ? (ci===t.a?"ok":"no") : "";
       h += '<button class="choice '+cls+'" data-c="'+ci+'"'+(tried[t.a]?" disabled":"")+'>'+esc(c)+'</button>'; });
     if (fbIdx !== undefined) {
@@ -182,8 +228,13 @@ function tapStage(i, qi){
     if (tried[t.a]) {
       if (qi < g.taps.length-1) h += '<button class="btn" id="nx">Next question</button>';
       else h += '<button class="btn" id="nx">On to Step 2: Work it</button>';
+    } else {
+      h += '<button class="link skip" id="skip">'+(qi < g.taps.length-1 ? "Skip this question →" : "Skip to Step 2: Work it →")+'</button>';
     }
     h += '</div>'; el.innerHTML = h;
+    Array.prototype.forEach.call(el.querySelectorAll("[data-tq]"), function(b){ b.addEventListener("click", function(){ tapStage(i, +this.getAttribute("data-tq")); }); });
+    var sk = el.querySelector("#skip"); if (sk) sk.addEventListener("click", function(){
+      if (qi < g.taps.length-1) tapStage(i, qi+1); else rung(i, "work"); });
     Array.prototype.forEach.call(el.querySelectorAll("[data-c]"), function(b){ b.addEventListener("click", function(){
       var ci = +this.getAttribute("data-c"); if (tried[t.a]) return; tried[ci] = true;
       if (s.first[qi] === null) s.first[qi] = (ci === t.a);
@@ -204,13 +255,19 @@ function workStage(i, wi){
   function steps(){ return '<ol class="steps">'+w.steps.map(function(x){return '<li>'+esc(x)+'</li>';}).join("")+'</ol>'; }
   function draw(msg){
     var finished = s.work[wi] > 0;
-    var h = '<div class="card"><p class="count">Problem '+(wi+1)+' of '+g.work.length+'</p><p class="q">'+esc(w.q)+'</p>';
+    tabsNow(g); var h = chips(s.work.map(function(x){return x>0;}), wi, "data-wq");
+    h += '<div class="card"><p class="count">Problem '+(wi+1)+' of '+g.work.length+'</p><p class="q">'+esc(w.q)+'</p>';
     if (!finished) {
-      h += '<div class="row"><input type="text" id="ans" inputmode="decimal" autocomplete="off" placeholder="Your answer">'+(w.unit?'<span class="unit">'+esc(w.unit)+'</span>':'')+'</div>';
+      h += '<div class="row"><input type="text" id="ans" inputmode="decimal" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="A number or a formula">'+(w.unit?'<span class="unit">'+esc(w.unit)+'</span>':'')+'</div>';
+      // The phone's number pad has no ×, ÷ or ^, so these buttons type them.
+      h += '<div class="keys">'+[["×","×"],["÷","÷"],["^","^"],["(","("],[")",")"],["−","-"],["×10^","×10^","wide"],["√","√("],["⌫","DEL"]].map(function(k){
+        return '<button type="button" class="'+(k[2]||"")+'" data-key="'+esc(k[1])+'" aria-label="'+(k[1]==="DEL"?"delete":"type "+esc(k[0]))+'">'+esc(k[0])+'</button>'; }).join("")+'</div>';
+      h += '<p class="reads" id="reads">Type a number, or the whole formula, like (3x10^8)×(3.16x10^7)</p>';
       h += '<button class="btn" id="chk">Check</button>';
       h += '<button class="link" id="hint">Hint</button><div id="hintbox"></div>';
       if (msg) h += msg;
       if (misses >= 2) h += '<button class="btn ghost" id="showme">Show me how</button>';
+      h += '<button class="link skip" id="skip">'+(wi < g.work.length-1 ? "Skip this problem →" : "Skip to Step 3: Explain it →")+'</button>';
     } else {
       h += msg || '';
       h += '<div class="fb ok"><b>Answer: '+fmt(w.ans)+(w.unit?' '+esc(w.unit):'')+'</b>'+steps()+'</div>';
@@ -218,8 +275,34 @@ function workStage(i, wi){
     }
     h += '</div>'; el.innerHTML = h;
     var inp = el.querySelector("#ans");
+    if (inp && draw.last) { inp.value = draw.last; }
+    function reads(){ var r = el.querySelector("#reads"); if (!r) return; var v = inp.value.trim();
+      if (!v) { r.textContent = "Type a number, or the whole formula, like (3x10^8)×(3.16x10^7)"; return; }
+      var x = parseNum(v); r.textContent = isFinite(x) ? "Reads as: " + fmt(x) : "Can't read that yet. Check the brackets."; }
+    if (inp) {
+      // Remember where the cursor was; if the box was never tapped, buttons add to the end.
+      var caret = null;
+      function mark(){ caret = [inp.selectionStart, inp.selectionEnd]; }
+      inp.addEventListener("input", function(){ draw.last = inp.value; mark(); reads(); });
+      ["keyup","click","select","blur"].forEach(function(ev){ inp.addEventListener(ev, mark); });
+      reads();
+      Array.prototype.forEach.call(el.querySelectorAll("[data-key]"), function(k){
+        k.addEventListener("mousedown", function(e){ e.preventDefault(); }); // keep the cursor where it was
+        k.addEventListener("click", function(){
+          var key = this.getAttribute("data-key"), v = inp.value, a, b;
+          if (document.activeElement === inp) { a = inp.selectionStart; b = inp.selectionEnd; }
+          else if (caret) { a = caret[0]; b = caret[1]; }
+          if (a === null || a === undefined || a > v.length) { a = b = v.length; }
+          if (key === "DEL") { if (a === b && a > 0) a--; inp.value = v.slice(0,a) + v.slice(b); b = a; }
+          else { inp.value = v.slice(0,a) + key + v.slice(b); a = b = a + key.length; }
+          draw.last = inp.value; reads(); caret = [a, b];
+          try { inp.setSelectionRange(a, b); } catch(e){} }); });
+    }
+    Array.prototype.forEach.call(el.querySelectorAll("[data-wq]"), function(b){ b.addEventListener("click", function(){ draw.last = ""; workStage(i, +this.getAttribute("data-wq")); }); });
+    var sk = el.querySelector("#skip"); if (sk) sk.addEventListener("click", function(){ draw.last = "";
+      if (wi < g.work.length-1) workStage(i, wi+1); else rung(i, "explain"); });
     function check(){ var x = parseNum(inp.value);
-      if (!isFinite(x)) { draw('<div class="fb no"><b>Type a number.</b>Examples: 12.5 · 0.976 · 9e13 · 2.7x10^-12</div>'); return; }
+      if (!isFinite(x)) { draw('<div class="fb no"><b>Can’t read that answer.</b>Try a number like 500 or 9.48x10^15, or a formula like (1.5x10^11)÷(3x10^8). Check every ( has a ).</div>'); return; }
       if (close(x, w)) { s.work[wi] = 1; save(); draw('<div class="fb ok"><b>✓ Correct!</b>Here’s the full working, to check your method:</div>'); }
       else { misses++; draw('<div class="fb no"><b>✗ Not yet.</b>'+(misses>=2?'Check the hint, or tap “Show me how”.':'Check your setup and units, then try again.')+'</div>'); } }
     if (inp) { inp.addEventListener("keydown", function(e){ if (e.key==="Enter") check(); }); }
